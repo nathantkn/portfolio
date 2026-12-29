@@ -7,7 +7,7 @@
  */
 
 /** The three buckets the projects page filters by. */
-export const PROJECT_KINDS = ['hackathon', 'work', 'personal'] as const;
+export const PROJECT_KINDS = ['hackathon', 'work', 'others'] as const;
 
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
@@ -40,6 +40,12 @@ export interface Experience {
   photo: string;
   /** Set when the photo is taller than it is wide, so the frame turns upright. */
   photoPortrait?: boolean;
+  /**
+   * Splits the role into several Gantt bars (top to bottom), each with its own
+   * label and date range. Every bar still jumps to this role's card. Omit to
+   * draw one bar from `role` and `date`.
+   */
+  gantt?: { label: string; date: string }[];
   bullets: string[];
 }
 
@@ -65,16 +71,43 @@ export const PROJECTS: Project[] = [
   {
     title: 'Dakmod',
     kind: 'work',
-    dates: 'June 2025',
+    dates: 'June 2026 - August 2026',
     img: '/projects/dakmod.jpg',
     website: 'http://dakmod.labs.fulcrumgt.com/',
     repo: '',
     tags: ['TypeScript', 'Swift', 'Python', 'OAuth'],
-    badge: 'Fulcrum Labs',
+    badge: 'Fulcrum GT',
     blurb:
       'The safety layer between you and your media.',
     desc:
-      'An accessibility and safety layer for media content. Dakmod detects and remediates uncomfortable content in media, such as flashing lights, loud sounds, and triggering content in videos and movies.',
+      'An accessibility and safety layer for media content, pitched by me and my team during the Fulcrum Labs 2026 program. Dakmod detects and remediates uncomfortable content in media, such as flashing lights, loud sounds, and triggering content in videos and movies.',
+  },
+  {
+    title: 'Fulcrum Labs',
+    kind: 'work',
+    dates: 'October 2026 - December 2026',
+    img: '/projects/fulcrumlabs.png',
+    website: 'http://labs.fulcrumgt.com/',
+    repo: '',
+    tags: ['Next.js', 'TypeScript', 'Tailwind'],
+    badge: 'Fulcrum GT',
+    blurb:
+      'The recruiting page for Fulcrum’s award-winning innovation program.',
+    desc:
+      'The recruiting page for Fulcrum Labs, an award-winning innovation program under Fulcrum GT. Built and designed to attract new talent and showcase the program’s history for 2027 candidates and onwards.',
+  },
+  {
+    title: 'Sparkives',
+    kind: 'work',
+    dates: 'February 2026 - November 2026',
+    img: '/projects/sparkives.gif',
+    website: 'https://www.sparkhacks.org/',
+    repo: 'https://github.com/SparkHacks/sparkives',
+    tags: ['Astro', 'TypeScript', 'Tailwind'],
+    badge: 'SparkHacks',
+    blurb: 'The archive website for SparkHacks events, capturing all past and future memories.',
+    desc:
+      'The official archive website of SparkHacks, where we capture all past, present, and future SparkHacks iterations. Fun project created during my tenure as Web Deb Co-Lead, passed on to the next team for completion and continued maintenance.',
   },
   {
     title: 'SparkHacks 2026 Website',
@@ -84,10 +117,10 @@ export const PROJECTS: Project[] = [
     website: 'https://www.sparkhacks.org/',
     repo: 'https://github.com/SparkHacks/spark-web-2026',
     tags: ['Astro', 'TypeScript', 'Tailwind'],
-    badge: 'SparkHacks 2026',
+    badge: 'SparkHacks',
     blurb: 'The website for UIC’s student-run hackathon, SparkHacks 2026.',
     desc:
-      'The landing page for SparkHacks 2026. Built by UIC students, for UIC students. Lights, cameras, hacktion!',
+      'The landing page for SparkHacks 2026, designed and developed by the SparkHacks Web Development team, where I served as a Web Deb Co-Lead. Lights, cameras, hacktion!',
   },
   {
     title: 'SparkHacks 2026 Dashboard',
@@ -97,10 +130,10 @@ export const PROJECTS: Project[] = [
     website: 'https://dashboard.sparkhacks.org/',
     repo: 'https://github.com/SparkHacks/spark-dashboard',
     tags: ['Astro', 'TypeScript', 'Firebase', 'Tailwind'],
-    badge: 'SparkHacks 2026',
+    badge: 'SparkHacks',
     blurb: 'The dashboard for UIC’s student-run hackathon, SparkHacks 2026.',
     desc:
-      'The user and admin dashboard used for SparkHacks 2026. Features include managing applications, scanning QR codes, changing permissions, and live analytics.',
+      'The user and admin dashboard used for SparkHacks. For the 2026 iteration, where I served as a Web Deb Co-Lead, we overhauled major features and designs of the dashboard. New features include managing applications, scanning QR codes, changing permissions, and live analytics.',
   },
   {
     title: 'Haven',
@@ -112,89 +145,11 @@ export const PROJECTS: Project[] = [
     tags: ['TypeScript', 'Next.js', 'Python', 'TensorFlow.js', 'OpenCV'],
     badge: '1st place, WildHacks 2026',
     blurb:
-      'Rethink the world for every mind!',
+      'Rethink the world for every mind.',
     desc:
       'A neurodivergent-focused wellness and productivity app. Haven helps people with sensory processing differences navigate daily life through smarter scheduling, focus tools, sensory-aware place ratings, and environment sensing. First place for WildHacks 2026.',
   },
-  {
-    title: 'Mystery AI',
-    kind: 'work',
-    dates: 'October 2025 - April 2026',
-    img: '/projects/mystery_ai.png',
-    website: 'https://ai-privacy-literacy.vercel.app/',
-    repo: 'https://github.com/nsoniuic/AI-Privacy-Literacy-Fall-2025',
-    tags: ['React', 'Node.js', 'JavaScript', 'ElevenLabs'],
-    badge: 'Research',
-    blurb: 'HCI research on how children reason about AI and privacy.',
-    desc:
-      'An interactive educational web application designed to teach children about AI reasoning, pattern recognition, and digital privacy through engaging puzzles and scenarios.',
-  },
-  {
-    title: 'Outloop AI',
-    kind: 'hackathon',
-    dates: 'March 2026',
-    img: '/projects/outloop.png',
-    website: 'https://devpost.com/software/chicago-team',
-    repo: 'https://github.com/YamaanNandolia/Outloop-AI',
-    tags: ['Jac', 'TypeScript', 'Python'],
-    badge: 'JacHacks 2026',
-    blurb: 'Build your startup on autopilot!',
-    desc:
-      'An autonomous startup builder that analyzes trends from around the world, extrapolates problem statements, and autonomously builds software products to address those problems. It also simultaneously handles the business development and customer outreach, all from a single platform.',
-  },
-  {
-    title: 'Dynamic Bill Splitter',
-    kind: 'personal',
-    dates: 'October 2025',
-    img: '/projects/bill_splitter.png',
-    website: 'https://dynamic-bill-splitter.vercel.app/',
-    repo: 'https://github.com/nathantkn/astro-bill-splitter',
-    tags: ['Astro', 'TypeScript', 'Vite', 'Spline'],
-    badge: '',
-    blurb: 'Splits dinner and grocery bills by who actually ate what.',
-    desc:
-      'Allows parties to split dining and grocery bills, based on the number of people and the items they bought or shared.',
-  },
-  {
-    title: 'CycleBoard',
-    kind: 'personal',
-    dates: 'May 2025 - February 2026',
-    img: '/projects/cycleboard.png',
-    website: 'https://music-rank-193652486981.us-central1.run.app/',
-    repo: 'https://github.com/nathantkn/music-rank',
-    tags: ['React', 'Node.js', 'Express', 'PostgreSQL'],
-    badge: '',
-    blurb: 'Your very own Billboard Hot 100.',
-    desc:
-      'Allows users to rank their favorite music tracks and keep a record of their favorite artists.',
-  },
     {
-    title: 'Schedly',
-    kind: 'personal',
-    dates: 'October 2025 - December 2025',
-    img: '/projects/schedly.png',
-    website: 'https://schedly-gtxg.onrender.com/',
-    repo: 'https://github.com/mqbal/CS484_Final',
-    tags: ['Next.js', 'React', 'TypeScript', 'OAuth'],
-    badge: '',
-    blurb: 'Drop in a course syllabus, and never miss a deadline again.',
-    desc:
-      'Upload your course syllabi and let AI extract assignments and exam dates. Sync everything to Google Calendar, and get every deadline synced to your calendar.',
-  },
-  {
-    title: 'Restockd',
-    kind: 'personal',
-    dates: 'September 2025 - December 2025',
-    img: '/projects/restockd.png',
-    website: 'https://restockd-ten.vercel.app/',
-    repo: 'https://github.com/TheRoadSurgeon/CS351-GroupProject',
-    tags: ['React', 'Flask', 'PostgreSQL'],
-    badge: '',
-    blurb: 'Real-time matchmaking between food donors and food banks.',
-    desc:
-      'Streamlines coordination between food donors and food banks in real-time. Enables food banks to post donation needs, donors to discover nearby opportunities, and both parties to schedule seamless pickups and drop-offs.',
-  },
-  {
     title: 'TARIFFARM',
     kind: 'hackathon',
     dates: 'March 2025',
@@ -221,6 +176,45 @@ export const PROJECTS: Project[] = [
     desc:
       'An autonomous, AI-powered solution to detect and remove debris from fields using a Raspberry Pi-controlled vehicle equipped with a robotic claw. Submission for HackIllinois 2025.',
   },
+  {
+    title: 'CycleBoard',
+    kind: 'others',
+    dates: 'May 2025 - February 2026',
+    img: '/projects/cycleboard.png',
+    website: 'https://music-rank-193652486981.us-central1.run.app/',
+    repo: 'https://github.com/nathantkn/music-rank',
+    tags: ['React', 'Node.js', 'Express', 'PostgreSQL'],
+    badge: 'Personal',
+    blurb: 'Your very own Billboard Hot 100.',
+    desc:
+      'Allows users to rank their favorite music tracks and keep a record of their favorite artists. Fun personal project I built to express my love to music and my favorite artists.',
+  },
+  {
+    title: 'Schedly',
+    kind: 'others',
+    dates: 'October 2025 - December 2025',
+    img: '/projects/schedly.png',
+    website: 'https://schedly-gtxg.onrender.com/',
+    repo: 'https://github.com/mqbal/CS484_Final',
+    tags: ['Next.js', 'React', 'TypeScript', 'OAuth'],
+    badge: 'UIC',
+    blurb: 'Drop in a course syllabus, and never miss a deadline again.',
+    desc:
+      'Upload your course syllabi and let AI extract assignments and exam dates. Sync everything to Google Calendar, and get every deadline synced to your calendar. Final project for my Secure Web Development course.',
+  },
+  {
+    title: 'Restockd',
+    kind: 'others',
+    dates: 'September 2025 - December 2025',
+    img: '/projects/restockd.png',
+    website: 'https://restockd-ten.vercel.app/',
+    repo: 'https://github.com/TheRoadSurgeon/CS351-GroupProject',
+    tags: ['React', 'Flask', 'PostgreSQL'],
+    badge: 'UIC',
+    blurb: 'Real-time matchmaking between food donors and food banks.',
+    desc:
+      'Streamlines coordination between food donors and food banks in real-time. Enables food banks to post donation needs, donors to discover nearby opportunities, and both parties to schedule seamless pickups and drop-offs. Final project for my Advanced Data Structures course.',
+  }
 ];
 
 export const EXPERIENCE: Experience[] = [
@@ -228,6 +222,10 @@ export const EXPERIENCE: Experience[] = [
     date: 'June 2026 - Present',
     role: 'Startup Associate - Software Engineer',
     company: 'Fulcrum GT',
+    gantt: [
+      { label: 'Software Engineer', date: 'September 2026 - Present' },
+      { label: 'Startup Associate', date: 'June 2026 - August 2026' },
+    ],
     logo: 'logos/fulcrum.png',
     photo: '/dakmod-team.png',
     bullets: [
@@ -275,6 +273,7 @@ export const EXPERIENCE: Experience[] = [
     date: 'June 2024 - Aug 2024',
     role: 'Software Developer Intern',
     company: 'Viettel Digital',
+    gantt: [{ label: 'Internship', date: 'June 2024 - Aug 2024' }],
     logo: 'logos/viettel.webp',
     photo: '/viettel.jpeg',
     photoPortrait: true,
@@ -299,6 +298,7 @@ export const EXPERIENCE: Experience[] = [
     date: 'July 2023 - Aug 2023',
     role: 'Software Developer Intern',
     company: 'VISSOFT',
+    gantt: [{ label: 'Internship', date: 'July 2023 - Aug 2023' }],
     logo: 'logos/vissoft.png',
     photo: '',
     bullets: [

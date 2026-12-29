@@ -1,32 +1,44 @@
 /**
- * The projects bento cascade: rows hold 1, then 2, 2, 3, 4 cards, and every
- * further row holds 4. Column span is `12 / cardsInRow`; the row index also
+ * The projects bento cascade: by default rows hold 1, then 2, 2, 3, 4 cards, and
+ * every further row holds 4 (filters can supply their own shape). Column span is `12 / cardsInRow`; the row index also
  * selects a size tier (heights / title sizes / tag counts live in CSS).
  *
  * Shared by the build-time render and the client-side filter re-flow so both
  * produce byte-identical geometry.
  */
 
-export const PATTERN = [1, 2, 2, 3, 4] as const;
+export const PATTERN: readonly number[] = [1, 2, 2, 3, 4];
 
-/** Highest tier index; rows beyond the pattern all reuse it. */
-export const MAX_TIER = PATTERN.length - 1;
+/**
+ * Per-filter row shapes. Filters not listed here fall back to `PATTERN`.
+ * The last entry repeats for any rows beyond the pattern.
+ */
+export const FILTER_PATTERNS: Record<string, readonly number[]> = {
+  all: [2, 3, 3, 4],
+  work: [2, 3],
+};
+
+export function patternFor(filter: string): readonly number[] {
+  return FILTER_PATTERNS[filter] ?? PATTERN;
+}
 
 export interface Slot {
   tier: number;
   span: number;
 }
 
-export function waterfall(count: number): Slot[] {
+export function waterfall(count: number, pattern: readonly number[] = PATTERN): Slot[] {
+  // Rows beyond the pattern reuse its last entry (and tier).
+  const maxTier = pattern.length - 1;
   const slots: Slot[] = [];
   let i = 0;
   let row = 0;
 
   while (i < count) {
-    const perRow = PATTERN[Math.min(row, MAX_TIER)];
+    const perRow = pattern[Math.min(row, maxTier)];
     const take = Math.min(perRow, count - i);
     const span = Math.round(12 / take);
-    const tier = Math.min(row, MAX_TIER);
+    const tier = Math.min(row, maxTier);
 
     for (let k = 0; k < take; k++) slots.push({ tier, span });
 

@@ -26,6 +26,7 @@ const badge = project.badge || String(index + 1).padStart(2, '0');
   data-index={index}
   data-badge={badge}
   data-kind={project.kind}
+  data-span={span}
   data-reveal
   style={`--span: ${span};`}
 >
@@ -241,7 +242,8 @@ const badge = project.badge || String(index + 1).padStart(2, '0');
       grid-column: span 6;
     }
 
-    .card-slot[data-tier='0'] {
+    /* A card alone in its row stays full width. */
+    .card-slot[data-span='12'] {
       grid-column: span 12;
     }
   }

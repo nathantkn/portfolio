@@ -31,10 +31,24 @@ const roles = EXPERIENCE.map((role, i) => {
     bigYear: String(Math.floor(range.start / 12)),
     duration: durationLabel(months),
     side: (i % 2 === 0 ? 'left' : 'right') as 'left' | 'right',
-    barLeft: pct(range.start - DOMAIN_START),
-    barWidth: pct(range.end - range.start),
   };
 });
+
+// One Gantt bar per role, unless the role splits itself into several. Every
+// bar jumps to its role's card.
+const bars = roles.flatMap((role) =>
+  (role.gantt ?? [{ label: role.role, date: role.date }]).map((bar) => {
+    const range = rangeOf(bar.date, nowIndex);
+    return {
+      label: bar.label,
+      anchor: role.anchor,
+      title: `${bar.label} · ${role.company}`,
+      current: isCurrent(bar.date),
+      left: pct(range.start - DOMAIN_START),
+      width: pct(range.end - range.start),
+    };
+  }),
+);
 
 const todayLeft = pct(nowIndex - DOMAIN_START);
 
@@ -96,16 +110,16 @@ const stats = [
 
       <div class="bars">
         {
-          roles.map((role) => (
+          bars.map((bar) => (
             <div class="bar-row">
               <button
-                class:list={['bar', { 'is-current': role.current }]}
+                class:list={['bar', { 'is-current': bar.current }]}
                 type="button"
-                data-jump={role.anchor}
-                title={`${role.role} · ${role.company}`}
-                style={`left: ${role.barLeft}; width: ${role.barWidth};`}
+                data-jump={bar.anchor}
+                title={bar.title}
+                style={`left: ${bar.left}; width: ${bar.width};`}
               >
-                {role.role}
+                {bar.label}
               </button>
             </div>
           ))
@@ -278,6 +292,9 @@ const stats = [
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+    /* Short stints (the internships) grow past their end month just enough to
+       show the whole label. */
+    min-width: max-content;
     transition: filter .25s ease;
   }
 
@@ -359,7 +376,9 @@ const stats = [
       display: none;
     }
 
+    /* Too narrow to stretch bars without overlapping the dates around them. */
     .bar {
+      min-width: 0;
       font-size: 11px;
       padding: 0 10px;
     }

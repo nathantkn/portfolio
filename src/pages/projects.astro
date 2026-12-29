@@ -4,12 +4,12 @@ import StrokeText from '../components/StrokeText.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ProjectDetail from '../components/ProjectDetail.astro';
 import { PROJECTS, PROJECT_KINDS } from '../data/portfolio';
-import { waterfall, uniqueTags } from '../lib/waterfall';
+import { waterfall, patternFor, uniqueTags } from '../lib/waterfall';
 import { parseStat } from '../lib/stats';
 
 // The unfiltered cascade is resolved at build time so the first paint already
 // has its final geometry — the client only re-flows when a filter changes.
-const slots = waterfall(PROJECTS.length);
+const slots = waterfall(PROJECTS.length, patternFor('all'));
 
 // One pill per project kind, in PROJECT_KINDS order; kinds nothing is tagged
 // with are dropped so the row never offers a filter that empties the grid.
@@ -27,7 +27,7 @@ const marquee = [...marqueeRun, ...marqueeRun];
 
 // `parseStat` splits the affixes off so the count-up can animate the number.
 const stats = [
-  { figure: '12', label: 'projects', accent: false },
+  { figure: '11+', label: 'projects', accent: false },
   { figure: '3', label: 'hackathon wins', accent: false },
   { figure: '1,000+', label: 'real users', accent: true },
 ].map((stat) => ({ ...stat, ...parseStat(stat.figure) }));
@@ -269,7 +269,7 @@ const stats = [
 
 <script>
   import { onScrollFrame, makeRevealSweep, parallaxHero, countUp } from '../lib/scroll';
-  import { waterfall } from '../lib/waterfall';
+  import { waterfall, patternFor } from '../lib/waterfall';
 
   const cards = [...document.querySelectorAll<HTMLElement>('[data-card]')];
   const pills = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
@@ -298,11 +298,12 @@ const stats = [
 
     for (const card of cards) card.hidden = !shown.has(card);
 
-    const slots = waterfall(visible.length);
+    const slots = waterfall(visible.length, patternFor(active));
     visible.forEach((card, i) => {
       const { tier, span } = slots[i];
       card.dataset.tier = String(tier);
       card.style.setProperty('--span', String(span));
+      card.dataset.span = String(span);
 
       const badge = card.querySelector<HTMLElement>('[data-badge-text]');
     });
