@@ -9,10 +9,11 @@ import { LEADERSHIP } from '../data/portfolio';
   title="Nathan Trinh"
   description="Teams and student organizations Nathan Trinh has helped lead."
   active="leadership"
+  bodyClass="theme-blue"
 >
-  <header class="shell hero">
+  <header class="shell page-hero hero">
     <div class="hero-row">
-      <h1 class="d-h1 hero-title" data-hero>My<br /><em><StrokeText text="leadership roles" strokeColor="var(--accent-hover)" /></em></h1>
+      <h1 class="d-h1 page-hero-title" data-hero>My <em><StrokeText text="leadership roles" strokeColor="var(--accent-hover)" /></em></h1>
     </div>
     <div class="meta">
       <span>The 3 teams I helped lead throughout my time at UIC</span>
@@ -25,10 +26,9 @@ import { LEADERSHIP } from '../data/portfolio';
 </DesignLayout>
 
 <style>
+  /* Top and sides come from the shared `.page-hero`. */
   .hero {
-    padding: 120px 40px 64px;
-    max-width: var(--maxw);
-    margin: 0 auto;
+    padding-bottom: 64px;
   }
 
   .hero-row {
@@ -39,13 +39,7 @@ import { LEADERSHIP } from '../data/portfolio';
     flex-wrap: wrap;
   }
 
-  .hero-title {
-    font-size: clamp(60px, 11vw, 170px);
-  }
 
-  .hero-title em {
-    color: var(--accent);
-  }
 
   .meta {
     padding-top: 32px;
@@ -67,7 +61,7 @@ import { LEADERSHIP } from '../data/portfolio';
 
   @media (max-width: 900px) {
     .hero {
-      padding: 72px 20px 40px;
+      padding-bottom: 40px;
     }
 
     .orgs {

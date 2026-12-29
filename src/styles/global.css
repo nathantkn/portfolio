@@ -16,7 +16,10 @@
     font-family: 'Dancing Script';
     font-style: normal;
     font-weight: 700;
-    font-display: swap;
+    /* `block`, not `swap`: the headings stay invisible for the instant the
+       font takes to load rather than flashing a fallback cursive. Preloaded
+       in DesignLayout so that instant is as short as possible. */
+    font-display: block;
     src: url('../assets/fonts/DancingScript-Bold.ttf') format('truetype');
   }
 }
@@ -47,9 +50,9 @@
   --surface-rgb: 18, 18, 20;
 
   /* Accent */
-  --accent: #E8552F;
-  --accent-hover: #FF7A55;
-  --accent-rgb: 232, 85, 47;
+  --accent: #6E9BC4;        /* steel blue (was terracotta #E8552F) */
+  --accent-hover: #6E9BC4;
+  --accent-rgb: 110, 155, 196;
 
   /* Categorical trio — the only colours outside the accent and the ink ramp.
      Terracotta is the accent itself, so the set includes the brand hue
@@ -60,9 +63,9 @@
      Named by slot, not by hue, so retinting one doesn't turn its name into
      a lie — which is exactly what happened to the `--blue` / `--red` pair
      these replaced. */
-  --cat-1: var(--accent);  /* terracotta #E8552F */
+  --cat-1: var(--accent);  /* steel blue #6E9BC4 */
   --cat-2: #E0A33C;        /* ochre */
-  --cat-3: #6E9BC4;        /* steel blue */
+  --cat-3: #CC4F57;        /* maroon (replaced terracotta #E8552F) */
 
   /* Channel for ochre's alpha tints (the metric underline). */
   --cat-2-rgb: 224, 163, 60;
@@ -109,6 +112,36 @@
   :root {
     --nav-h: 66px;
   }
+}
+
+/* --- Page themes ----------------------------------------------------------
+   Each section page takes on the colour of its arrow on the home page
+   (projects = cat-3 red, experience = cat-2 yellow, leadership = cat-1 blue). Applied to
+   `<body>` via DesignLayout's `bodyClass`. Both the accent and the cat-2
+   slot are retinted, since page components mix the two. */
+
+.theme-blue {
+  --accent: #6E9BC4;
+  --accent-hover: #6E9BC4;
+  --accent-rgb: 110, 155, 196;
+  --cat-2: #6E9BC4;
+  --cat-2-rgb: 110, 155, 196;
+}
+
+.theme-yellow {
+  --accent: #E0A33C;
+  --accent-hover: #E0A33C;
+  --accent-rgb: 224, 163, 60;
+  --cat-2: #E0A33C;
+  --cat-2-rgb: 224, 163, 60;
+}
+
+.theme-red {
+  --accent: #CC4F57;
+  --accent-hover: #CC4F57;
+  --accent-rgb: 204, 79, 87;
+  --cat-2: #CC4F57;
+  --cat-2-rgb: 204, 79, 87;
 }
 
 /* --- Links --------------------------------------------------------------- */
@@ -173,6 +206,44 @@ body {
   letter-spacing: -.01em;
   margin: 0;
   will-change: transform;
+}
+
+/* Section-page hero ("My …" title). Shared so the title sits at the exact
+   same spot on every page and nothing jumps when switching between them.
+
+   One line, never wrapping: each title is ~7.2em wide in Dancing Script
+   Bold, so the size is capped to fit the content width at every viewport.
+   The line box is locked to the font's full ascender + descender (1.2em),
+   so the hand-drawn SVG in StrokeText can't stretch it once it's fitted. */
+.page-hero {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 100px 40px 0;
+}
+
+.page-hero-title {
+  font-size: clamp(36px, 11vw, 150px);
+  line-height: 1.2;
+  height: 1.2em;
+  white-space: nowrap;
+}
+
+.page-hero-title em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+/* Until StrokeText measures its glyphs it renders a 1em-tall box on the
+   baseline, which pokes above the line box. Pre-seat it roughly where it
+   will end up; StrokeText's inline style replaces this once fitted. */
+.page-hero-title .stroke-text__svg {
+  vertical-align: -.2em;
+}
+
+@media (max-width: 900px) {
+  .page-hero {
+    padding: 64px 20px 0;
+  }
 }
 
 .d-title {

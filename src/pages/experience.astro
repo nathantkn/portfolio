@@ -65,12 +65,13 @@ const stats = [
   title="Nathan Trinh"
   description="Nathan Trinh's engineering, research and teaching roles."
   active="experience"
+  bodyClass="theme-yellow"
 >
   <div class="progress" data-progress></div>
 
-  <header class="shell hero">
+  <header class="shell page-hero hero">
     <div class="hero-row">
-      <h1 class="d-h1 hero-title" data-hero>My<br /><em><StrokeText text="work experience" strokeColor="var(--accent-hover)" /></em></h1>
+      <h1 class="d-h1 page-hero-title" data-hero>My <em><StrokeText text="work experience" strokeColor="var(--accent-hover)" /></em></h1>
     </div>
     <div class="stats" data-reveal>
       {
@@ -157,10 +158,9 @@ const stats = [
 
   /* --- Header -------------------------------------------------------------- */
 
+  /* Top and sides come from the shared `.page-hero`. */
   .hero {
-    padding: 116px 40px 52px;
-    max-width: var(--maxw);
-    margin: 0 auto;
+    padding-bottom: 52px;
   }
 
   .hero-row {
@@ -171,13 +171,7 @@ const stats = [
     flex-wrap: wrap;
   }
 
-  .hero-title {
-    font-size: clamp(60px, 11vw, 150px);
-  }
 
-  .hero-title em {
-    color: var(--accent);
-  }
 
   .stats {
     display: flex;
@@ -359,7 +353,7 @@ const stats = [
 
   @media (max-width: 900px) {
     .hero {
-      padding: 72px 20px 40px;
+      padding-bottom: 40px;
     }
 
     .overlap {

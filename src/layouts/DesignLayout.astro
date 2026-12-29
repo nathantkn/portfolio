@@ -5,6 +5,9 @@
 import '../styles/global.css';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+// Same asset the `@font-face` in global.css points at, so Vite gives both the
+// same hashed URL and the browser reuses the preloaded file.
+import displayFontBold from '../assets/fonts/DancingScript-Bold.ttf?url';
 
 interface Props {
   title: string;
@@ -27,6 +30,9 @@ const { title, description, active, flush = false, footer = true, bodyClass } = 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Fetch the heading font alongside the HTML instead of waiting for the
+         CSS to reveal it — this is what removes the fallback-font flash. -->
+    <link rel="preload" href={displayFontBold} as="font" type="font/ttf" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta name="generator" content={Astro.generator} />
