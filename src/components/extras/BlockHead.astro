@@ -1,0 +1,28 @@
+---
+/**
+ * Block header: a Dancing Script title, right-aligned unless `align` says otherwise. A `\n` in the title
+ * becomes a line break. Anything slotted sits after the title.
+ */
+interface Props {
+  title: string;
+  /** Heading id, for `aria-labelledby` on the block. */
+  id?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+const { title, id, align = 'right' } = Astro.props;
+const lines = title.split('\n');
+---
+
+<div class="head" style={`text-align: ${align};`}>
+  <h2 class="x-title" id={id}>
+    {lines.map((line, i) => (i ? [<br />, line] : line))}
+    <slot />
+  </h2>
+</div>
+
+<style>
+  .head {
+    margin-bottom: 22px;
+  }
+</style>

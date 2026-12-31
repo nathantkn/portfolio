@@ -38,8 +38,6 @@ export interface Experience {
   logo: string;
   /** Polaroid photo shown under the date block; empty string renders nothing. */
   photo: string;
-  /** Set when the photo is taller than it is wide, so the frame turns upright. */
-  photoPortrait?: boolean;
   /**
    * Splits the role into several Gantt bars (top to bottom), each with its own
    * label and date range. Every bar still jumps to this role's card. Omit to
@@ -75,7 +73,7 @@ export const PROJECTS: Project[] = [
     img: '/projects/dakmod.jpg',
     website: 'http://dakmod.labs.fulcrumgt.com/',
     repo: '',
-    tags: ['TypeScript', 'Swift', 'Python', 'OAuth'],
+    tags: ['TypeScript', 'Swift', 'Python'],
     badge: 'Fulcrum GT',
     blurb:
       'The safety layer between you and your media.',
@@ -107,7 +105,7 @@ export const PROJECTS: Project[] = [
     badge: 'SparkHacks',
     blurb: 'The archive website for SparkHacks events, capturing all past and future memories.',
     desc:
-      'The official archive website of SparkHacks, where we capture all past, present, and future SparkHacks iterations. Fun project created during my tenure as Web Deb Co-Lead, passed on to the next team for completion and continued maintenance.',
+      'The official archive website of SparkHacks, where we capture all past, present, and future SparkHacks iterations. Fun project created during my tenure as Web Deb Lead, passed on to the next team for completion and continued maintenance.',
   },
   {
     title: 'SparkHacks 2026 Website',
@@ -120,7 +118,7 @@ export const PROJECTS: Project[] = [
     badge: 'SparkHacks',
     blurb: 'The website for UIC’s student-run hackathon, SparkHacks 2026.',
     desc:
-      'The landing page for SparkHacks 2026, designed and developed by the SparkHacks Web Development team, where I served as a Web Deb Co-Lead. Lights, cameras, hacktion!',
+      'The landing page for SparkHacks 2026, designed and developed by the SparkHacks Web Development team, where I served as a Web Deb Lead on a team of 6.',
   },
   {
     title: 'SparkHacks 2026 Dashboard',
@@ -129,11 +127,11 @@ export const PROJECTS: Project[] = [
     img: '/projects/dashboard.png',
     website: 'https://dashboard.sparkhacks.org/',
     repo: 'https://github.com/SparkHacks/spark-dashboard',
-    tags: ['Astro', 'TypeScript', 'Firebase', 'Tailwind'],
+    tags: ['Astro', 'TypeScript', 'Firebase'],
     badge: 'SparkHacks',
     blurb: 'The dashboard for UIC’s student-run hackathon, SparkHacks 2026.',
     desc:
-      'The user and admin dashboard used for SparkHacks. For the 2026 iteration, where I served as a Web Deb Co-Lead, we overhauled major features and designs of the dashboard. New features include managing applications, scanning QR codes, changing permissions, and live analytics.',
+      'The user and admin dashboard used for SparkHacks. For the 2026 iteration, where I served as a Web Deb Lead, we overhauled major features and designs of the dashboard. New features include managing applications, scanning QR codes, changing permissions, and live analytics for 700+ applicants.',
   },
   {
     title: 'Haven',
@@ -227,7 +225,7 @@ export const EXPERIENCE: Experience[] = [
       { label: 'Startup Associate', date: 'June 2026 - August 2026' },
     ],
     logo: 'logos/fulcrum.png',
-    photo: '/dakmod-team.png',
+    photo: '/fulcrumgt.jpeg',
     bullets: [
       'Built a sensory-safe product from scratch through a structured validation process, leading a cross-functional team of 6 to deliver <strong>10+</strong> features, converting roadmaps in Jira into measurable PRDs, lifting efficiency and adoption by <strong>25%</strong>.',
       'Directed user research and weekly beta testing sessions to stress-test detection and remediation accuracy, translating findings into <strong>5+</strong> prioritized product requirements and validating product-market fit with neurodivergent end users.',
@@ -276,7 +274,6 @@ export const EXPERIENCE: Experience[] = [
     gantt: [{ label: 'Internship', date: 'June 2024 - Aug 2024' }],
     logo: 'logos/viettel.webp',
     photo: '/viettel.jpeg',
-    photoPortrait: true,
     bullets: [
       'Developed RESTful APIs for user interaction in PHP, Spring and Yii for an integrated Fintech social network system, increasing engagement and connectivity for over <strong>24 million users</strong>.',
       'Implemented JWT and OAuth 2.0 for secure, role-based API authentication and authorization across users, merchants, and admins, enhancing security and system performance.',

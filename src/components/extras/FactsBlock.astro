@@ -1,0 +1,40 @@
+---
+import { EXTRAS } from '../../data/extras';
+import BlockHead from './BlockHead.astro';
+
+const { facts } = EXTRAS;
+---
+
+<section class="x-card facts" data-reveal aria-labelledby="facts-title">
+  <BlockHead title={facts.title} id="facts-title" align="center" />
+
+  <ul class="pills">
+    {facts.items.map((fact) => <li class="x-pill">{fact}</li>)}
+  </ul>
+</section>
+
+<style>
+  .facts {
+    grid-column: span 5;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pills {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 10px;
+  }
+
+  @media (max-width: 960px) {
+    .facts {
+      grid-column: span 12;
+    }
+  }
+</style>

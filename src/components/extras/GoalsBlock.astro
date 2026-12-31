@@ -1,0 +1,74 @@
+---
+import { EXTRAS } from '../../data/extras';
+import BlockHead from './BlockHead.astro';
+
+const { goals } = EXTRAS;
+---
+
+<section class="x-card goals" data-reveal aria-labelledby="goals-title">
+  <BlockHead title={goals.title} id="goals-title" align="left" />
+
+  <ul class="list">
+    {
+      goals.items.map((goal) => (
+        <li class="goal">
+          <span class="box" aria-hidden="true"></span>
+          <p class="text">{goal.text}</p>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .goals {
+    grid-column: span 7;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+  }
+
+  .goal {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .box {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    box-sizing: border-box;
+    border-radius: 5px;
+    border: 1.5px solid rgba(var(--ink-rgb), .35);
+  }
+
+  .text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 640px) {
+    .list {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .goals {
+      grid-column: span 12;
+    }
+  }
+</style>

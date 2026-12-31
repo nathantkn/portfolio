@@ -1,0 +1,144 @@
+---
+import { EXTRAS } from '../../data/extras';
+import BlockHead from './BlockHead.astro';
+import PhotoFrame from './PhotoFrame.astro';
+import SketchIcon from './SketchIcon.astro';
+
+const { hobbies } = EXTRAS;
+---
+
+<section class="x-card hobbies" data-reveal aria-labelledby="hobbies-title">
+  <div class="photos">
+    {hobbies.photos.slice(0, 2).map((photo) => <PhotoFrame photo={photo} />)}
+  </div>
+
+  <div class="body">
+    <BlockHead title={hobbies.title} id="hobbies-title" />
+
+    {hobbies.paragraphs.map((p) => <p class="x-copy">{p}</p>)}
+
+    <ul class="list">
+      {
+        hobbies.items.map((item) => (
+          <li class="item">
+            <SketchIcon icon={item.icon} class="icon" />
+            <h3 class="name">{item.name}</h3>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  /* Top-left of the hobbies / music / food group, with food below it and the
+     two-row music card beside both. The photos have no height of their own;
+     they match the text column (or the row, if music makes it taller). */
+  .hobbies {
+    grid-column: span 8;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 28px;
+  }
+
+  .photos {
+    display: grid;
+    grid-template-rows: 1.25fr 1fr;
+    gap: 12px;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .list {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 12px 0 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule-soft);
+    transition: transform .35s var(--ease-out-soft);
+  }
+
+  /* The last row also closes with a rule. */
+  .item:nth-last-child(-n + 2):nth-child(odd),
+  .item:nth-last-child(-n + 2):nth-child(odd) ~ .item {
+    border-bottom: 1px solid var(--rule-soft);
+  }
+
+  .item :global(.icon) {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    transition: transform .35s var(--ease-out-soft);
+  }
+
+  .item:hover {
+    transform: translateY(-4px);
+  }
+
+  .item:hover :global(.icon) {
+    transform: rotate(0) scale(1.08);
+  }
+
+  .name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 23px;
+    line-height: 1.1;
+    margin: 0;
+    color: var(--ink);
+  }
+
+
+  @media (max-width: 960px) {
+    .hobbies {
+      grid-column: span 12;
+      grid-template-columns: 1fr;
+    }
+
+    .photos {
+      min-height: 340px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .list {
+      grid-template-columns: 1fr;
+    }
+
+    .item:last-child {
+      border-bottom: 1px solid var(--rule-soft);
+    }
+
+    .item:nth-last-child(2):nth-child(odd) {
+      border-bottom: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .item,
+    .item :global(.icon) {
+      transition: none;
+    }
+
+    .item:hover {
+      transform: none;
+    }
+
+    .item:hover :global(.icon) {
+      transform: rotate(var(--tilt));
+    }
+  }
+</style>

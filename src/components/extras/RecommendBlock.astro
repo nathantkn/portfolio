@@ -1,0 +1,280 @@
+---
+/**
+ * "Recommend me something". POSTs JSON to the `api/recommend` Vercel
+ * Function, which emails it on. `astro dev` doesn't serve that function;
+ * use `vercel dev` (or a preview deploy) to try the form end to end.
+ */
+import { EXTRAS } from '../../data/extras';
+
+const { recommend } = EXTRAS;
+---
+
+<section class="x-card recommend" data-reveal aria-labelledby="recommend-title" data-recommend>
+  <h2 class="x-title rec-title" id="recommend-title">{recommend.title}</h2>
+
+  <form class="form" data-form novalidate>
+    <div class="fields">
+      <label class="field">
+        <span class="field-label">your recommendation</span>
+        <input type="text" name="text" required autocomplete="off" data-main maxlength="300" />
+      </label>
+      <label class="field">
+        <span class="field-label">your name (optional)</span>
+        <input type="text" name="name" autocomplete="given-name" maxlength="80" />
+      </label>
+    </div>
+    <!-- Honeypot: hidden from people, irresistible to bots. -->
+    <label class="hp" aria-hidden="true">
+      website <input type="text" name="website" tabindex="-1" autocomplete="off" />
+    </label>
+    <button class="send" type="submit" disabled data-send>send</button>
+    <p class="error" role="alert" data-error hidden></p>
+  </form>
+
+  <div class="done" data-done hidden>
+    <p role="status" data-done-text></p>
+    <button class="x-pill again" type="button" data-again>recommend another</button>
+  </div>
+</section>
+
+<style>
+  .recommend {
+    grid-column: span 12;
+    padding: 40px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 24px;
+  }
+
+  .rec-title {
+    font-size: clamp(34px, 3vw, 44px);
+  }
+
+  .form {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .fields {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+
+  .field-label {
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-4);
+  }
+
+  input[type='text'] {
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid rgba(var(--ink-rgb), .18);
+    border-radius: var(--radius-photo);
+    padding: 11px 14px;
+    min-width: 0;
+    transition: border-color .2s ease;
+  }
+
+  input[type='text']:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  input[type='text']:focus-visible {
+    box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25);
+  }
+
+  .hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .send {
+    margin-top: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 22px;
+    border-radius: var(--radius-pill);
+    border: 0;
+    background: var(--accent);
+    color: var(--bg);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity .2s ease, filter .2s ease;
+  }
+
+  .send:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+
+  .send:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+  }
+
+  .send:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .form[hidden],
+  .done[hidden] {
+    display: none;
+  }
+
+  .error {
+    margin: 0;
+    font-size: 13px;
+    color: var(--x-accent-ink);
+  }
+
+  .done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .done p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .again {
+    font: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .fields {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const ENDPOINT = '/api/recommend';
+  const COOLDOWN_MS = 30_000;
+  const STAMP_KEY = 'extras:recommend:last';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-recommend]')) {
+    const form = root.querySelector<HTMLFormElement>('[data-form]')!;
+    const main = form.querySelector<HTMLInputElement>('[data-main]')!;
+    const send = form.querySelector<HTMLButtonElement>('[data-send]')!;
+    const error = form.querySelector<HTMLElement>('[data-error]')!;
+    const done = root.querySelector<HTMLElement>('[data-done]')!;
+    const doneText = root.querySelector<HTMLElement>('[data-done-text]')!;
+    const again = root.querySelector<HTMLButtonElement>('[data-again]')!;
+
+    const value = (name: string) => String(new FormData(form).get(name) ?? '').trim();
+
+    const sync = () => {
+      send.disabled = main.value.trim() === '';
+    };
+
+    const showError = (message: string) => {
+      error.textContent = message;
+      error.hidden = false;
+    };
+
+    main.addEventListener('input', () => {
+      sync();
+      error.hidden = true;
+    });
+
+    function lastSent(): number {
+      try {
+        return Number(localStorage.getItem(STAMP_KEY)) || 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function stamp() {
+      try {
+        localStorage.setItem(STAMP_KEY, String(Date.now()));
+      } catch {
+        /* Storage unavailable: no rate limit, nothing else breaks. */
+      }
+    }
+
+    function thank(name: string) {
+      doneText.textContent = `thank you${name ? `, ${name}` : ''}! your recommendation is on its way to my inbox. ✦`;
+      form.hidden = true;
+      done.hidden = false;
+      again.focus();
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = value('text');
+      const name = value('name');
+      if (!text) return;
+
+      // Bots fill every field; pretend it worked and drop it.
+      if (value('website')) {
+        thank(name);
+        return;
+      }
+
+      if (Date.now() - lastSent() < COOLDOWN_MS) {
+        showError('one at a time, give it a few seconds and try again.');
+        return;
+      }
+
+      send.disabled = true;
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, name }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+      } catch {
+        showError("couldn't send that, please try again in a moment.");
+        sync();
+        return;
+      }
+
+      stamp();
+      thank(name);
+    });
+
+    again.addEventListener('click', () => {
+      form.reset();
+      sync();
+      error.hidden = true;
+      done.hidden = true;
+      form.hidden = false;
+      main.focus();
+    });
+
+    sync();
+  }
+</script>

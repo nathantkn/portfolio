@@ -6,7 +6,7 @@
  */
 interface Props {
   /** Which link renders as the current page. */
-  active: 'about' | 'projects' | 'experience' | 'leadership';
+  active: 'about' | 'projects' | 'experience' | 'leadership' | 'extras';
 }
 
 const { active } = Astro.props;
@@ -16,6 +16,7 @@ const links = [
   { id: 'projects', label: 'projects', href: '/projects' },
   { id: 'experience', label: 'experience', href: '/experience' },
   { id: 'leadership', label: 'leadership', href: '/leadership' },
+  { id: 'extras', label: 'extras', href: '/extras' },
 ] as const;
 ---
 

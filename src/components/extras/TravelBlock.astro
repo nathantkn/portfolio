@@ -1,0 +1,62 @@
+---
+import { EXTRAS } from '../../data/extras';
+import BlockHead from './BlockHead.astro';
+import WorldMap from './WorldMap.astro';
+import PhotoFrame from './PhotoFrame.astro';
+
+const { travel } = EXTRAS;
+---
+
+<section class="x-card travel" data-reveal aria-labelledby="travel-title">
+  <div class="map-col">
+    <WorldMap places={travel.places} />
+  </div>
+
+  <div class="body">
+    <BlockHead title={travel.title} id="travel-title" />
+
+    {travel.paragraphs.map((p) => <p class="x-copy">{p}</p>)}
+
+    <div class="photos">
+      {travel.photos.slice(0, 3).map((photo) => <PhotoFrame photo={photo} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .travel {
+    grid-column: span 12;
+    display: grid;
+    grid-template-columns: 8fr 4fr;
+    gap: 32px;
+  }
+
+  .map-col,
+  .body {
+    min-width: 0;
+  }
+
+  /* Column so the photo row can sink to the bottom, level with the map. */
+  .body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .photos {
+    margin-top: auto;
+    padding-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .photos :global(.frame) {
+    aspect-ratio: 4 / 3;
+  }
+
+  @media (max-width: 960px) {
+    .travel {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

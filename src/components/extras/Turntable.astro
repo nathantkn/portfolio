@@ -1,0 +1,340 @@
+---
+/**
+ * Interactive turntable. The record spins under a single rAF loop (no CSS
+ * animation) so it can be held, dragged and flicked; the tonearm swings on and
+ * off with a click on the arm or the needle button over its pivot.
+ */
+// Concentric grooves between the label and the rim, alternating strength.
+const grooves = Array.from({ length: Math.floor((192 - 96) / 7) + 1 }, (_, i) => ({
+  r: 96 + i * 7,
+  faint: i % 2 === 1,
+}));
+---
+
+<div class="turntable" data-turntable>
+  <div class="deck">
+    <div class="record" data-record>
+      <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="tt-disc" cx="35%" cy="30%" r="75%">
+            <stop offset="0" stop-color="#3A3A40" />
+            <stop offset=".55" stop-color="#141417" />
+            <stop offset="1" stop-color="#060607" />
+          </radialGradient>
+          <linearGradient id="tt-glint" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0" />
+            <stop offset=".5" stop-color="#fff" stop-opacity=".10" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <circle cx="200" cy="200" r="198" fill="url(#tt-disc)" />
+        <g fill="none">
+          {grooves.map((g) => <circle class:list={['groove', { 'is-faint': g.faint }]} cx="200" cy="200" r={g.r} />)}
+        </g>
+        <path d="M200 200 L200 4 A196 196 0 0 1 396 200 Z" fill="url(#tt-glint)" />
+        <path d="M200 200 L200 396 A196 196 0 0 1 4 200 Z" fill="url(#tt-glint)" />
+        <circle class="label" cx="200" cy="200" r="82" />
+      </svg>
+      <span class="spindle"></span>
+    </div>
+
+    <svg class="arm" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+      <circle cx="344" cy="58" r="30" class="arm-base" />
+      <g class="arm-swing" data-arm>
+        <path class="arm-hit" d="M344 58 L334 200 L296 262" />
+        <path class="arm-rod" d="M344 58 L334 200 L296 262" />
+        <rect class="arm-head" x="284" y="252" width="22" height="30" rx="4" transform="rotate(32 295 267)" />
+      </g>
+      <circle cx="344" cy="58" r="13" class="arm-cap" />
+    </svg>
+
+    <button class="needle" type="button" data-needle aria-pressed="false" aria-label="Drop the needle on the record"></button>
+  </div>
+</div>
+
+<style>
+  .turntable {
+    width: 100%;
+    max-width: 300px;
+    margin-inline: auto;
+  }
+
+  .deck {
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--surface-3);
+    border: 1px solid var(--rule-soft);
+    border-radius: 22px;
+  }
+
+  .record {
+    position: absolute;
+    left: 6%;
+    top: 6%;
+    width: 78%;
+    height: 78%;
+    border-radius: 50%;
+    filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .55));
+    touch-action: none;
+    cursor: grab;
+    will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .record.is-grabbing {
+    cursor: grabbing;
+  }
+
+  .record svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .groove {
+    stroke: rgba(var(--ink-rgb), .07);
+  }
+
+  .groove.is-faint {
+    stroke: rgba(var(--ink-rgb), .035);
+  }
+
+  .label {
+    fill: var(--accent);
+  }
+
+  .spindle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 3.4%;
+    height: 3.4%;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 1px 1px rgba(var(--ink-rgb), .2);
+    transform: translate(-50%, -50%);
+  }
+
+  /* --- Tonearm ----------------------------------------------------------- */
+
+  .arm {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .arm-base {
+    fill: var(--surface);
+    stroke: var(--rule);
+  }
+
+  .arm-cap {
+    fill: var(--ink-2);
+    pointer-events: none;
+  }
+
+  /* Rotates about the pivot. `--arm-angle` is set from script. */
+  .arm-swing {
+    transform-origin: 344px 58px;
+    transform: rotate(var(--arm-angle, -10deg));
+    transition: transform .7s cubic-bezier(.3, .9, .3, 1);
+  }
+
+  .arm-rod {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Wide invisible stroke: the click target for the arm. */
+  .arm-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 34;
+    stroke-linecap: round;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+
+  .arm-head {
+    fill: var(--ink-2);
+    pointer-events: none;
+  }
+
+  /* Real button over the pivot, for keyboard and assistive tech. */
+  .needle {
+    position: absolute;
+    left: calc(344 / 400 * 100%);
+    top: calc(58 / 400 * 100%);
+    width: 15%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .needle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arm-swing {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from '../../lib/scroll';
+
+  /** Arm angles about the pivot (degrees). */
+  const ARM_ON = 12;
+  const ARM_OFF = -10;
+  const FULL_SPEED = 120; // °/s (20 rpm; a real 33⅓ record is 200)
+  const MAX_FLICK = 1400; // °/s
+  const DRAG_THRESHOLD = 4; // ° of pointer travel before a hold becomes a drag
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-turntable]')) {
+    const record = root.querySelector<HTMLElement>('[data-record]')!;
+    const arm = root.querySelector<SVGGElement>('[data-arm]')!;
+    const hit = arm.querySelector<SVGPathElement>('.arm-hit')!;
+    const button = root.querySelector<HTMLButtonElement>('[data-needle]')!;
+
+    let needleDown = !prefersReducedMotion();
+    let angle = 0;
+    let vel = 0;
+    let held = false;
+    let dragging = false;
+    let pointerAngle = 0;
+    let travel = 0;
+    let lastMove = 0;
+    let lastFrame = 0;
+    let raf = 0;
+
+    const wrap180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+
+    function centreAngle(e: PointerEvent) {
+      const box = record.getBoundingClientRect();
+      const cx = box.left + box.width / 2;
+      const cy = box.top + box.height / 2;
+      return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
+    }
+
+    function renderNeedle() {
+      arm.style.setProperty('--arm-angle', `${needleDown ? ARM_ON : ARM_OFF}deg`);
+      button.setAttribute('aria-pressed', String(needleDown));
+      button.setAttribute(
+        'aria-label',
+        needleDown ? 'Lift the needle off the record' : 'Drop the needle on the record',
+      );
+    }
+
+    function frame(now: number) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+
+      if (held) {
+        // A hold pins the record; a drag sets the angle from the pointer.
+        if (!dragging) vel = 0;
+      } else if (needleDown) {
+        vel += (FULL_SPEED - vel) * Math.min(1, dt * 2.2);
+      } else {
+        vel *= Math.pow(0.35, dt);
+        if (Math.abs(vel) < 0.5) vel = 0;
+      }
+
+      if (!held) angle = (angle + vel * dt) % 360;
+      record.style.transform = `rotate(${angle}deg)`;
+
+      // Sleep when nothing can change until the next interaction.
+      if (!held && !needleDown && vel === 0) {
+        raf = 0;
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function wake() {
+      if (raf) return;
+      lastFrame = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function setNeedle(down: boolean) {
+      needleDown = down;
+      renderNeedle();
+      wake();
+    }
+
+    const toggle = () => setNeedle(!needleDown);
+    hit.addEventListener('click', toggle);
+    button.addEventListener('click', toggle);
+
+    /* --- Hold / drag / flick -------------------------------------------- */
+
+    record.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      record.setPointerCapture(e.pointerId);
+      held = true;
+      dragging = false;
+      travel = 0;
+      vel = 0;
+      pointerAngle = centreAngle(e);
+      lastMove = performance.now();
+      record.classList.add('is-grabbing');
+      wake();
+    });
+
+    record.addEventListener('pointermove', (e) => {
+      if (!held) return;
+      const now = performance.now();
+      const a = centreAngle(e);
+      const d = wrap180(a - pointerAngle);
+      pointerAngle = a;
+      travel += d;
+
+      if (!dragging && Math.abs(travel) > DRAG_THRESHOLD) {
+        dragging = true;
+        angle += travel; // catch up the movement made under the threshold
+      } else if (dragging) {
+        angle += d;
+        const dt = Math.max(0.001, (now - lastMove) / 1000);
+        vel = Math.max(-MAX_FLICK, Math.min(MAX_FLICK, vel * 0.6 + (d / dt) * 0.4));
+      }
+      lastMove = now;
+      record.style.transform = `rotate(${angle}deg)`;
+    });
+
+    const release = () => {
+      if (!held) return;
+      // A drag that came to rest before letting go isn't a flick.
+      if (dragging && performance.now() - lastMove > 80) vel = 0;
+      held = false;
+      dragging = false;
+      record.classList.remove('is-grabbing');
+      wake();
+    };
+    record.addEventListener('pointerup', release);
+    record.addEventListener('pointercancel', release);
+    record.addEventListener('lostpointercapture', release);
+
+    // Turning reduced motion on mid-visit lifts the needle; everything stays
+    // user-driven after that.
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+      if (e.matches) setNeedle(false);
+    });
+
+    renderNeedle();
+    wake();
+  }
+</script>

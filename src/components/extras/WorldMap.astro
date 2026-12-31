@@ -1,0 +1,739 @@
+---
+/**
+ * World map. The shapes come pre-projected from `src/data/world.ts` and the
+ * the "been there" countries are lit here at build time, so the map itself needs no
+ * network. A small script adds zoom/pan and a hover (or tap) tooltip on each
+ * place marker naming the city.
+ *
+ * The SVG and the HTML markers share one "stage" that is translated and
+ * scaled together, so markers stay pinned to their cities at any zoom and any
+ * width. Line widths and marker sizes divide by `--k` (the zoom level), so
+ * they keep their on-screen size instead of growing with the map.
+ */
+import { WORLD } from '../../data/world';
+import { project } from '../../lib/projection.mjs';
+import { type Place } from '../../data/extras';
+
+interface Props {
+  places: Place[];
+}
+
+const { places } = Astro.props;
+
+// Countries you've actually been to (visited or loved) are lit; "next up"
+// places don't light their country.
+const been = new Set(
+  places.filter((p) => p.country && p.kind !== 'next').map((p) => p.country as string),
+);
+
+const names = new Set(WORLD.countries.map((c) => c.n));
+for (const place of places) {
+  if (place.country && !names.has(place.country)) {
+    console.warn(
+      `[extras] Place "${place.name}" names country "${place.country}", which isn't in the map data — it won't be shaded.`,
+    );
+  }
+}
+
+const markers = places.map((place) => {
+  const [x, y] = project(place.lon, place.lat);
+  return { ...place, left: x / 10, top: y / 5 };
+});
+
+const label = `World map marking ${places.length} places: ${places.map((p) => p.name).join(', ')}.`;
+---
+
+<div class="map" data-world-map>
+  <div
+    class="viewport"
+    data-viewport
+    tabindex="0"
+    role="group"
+    aria-label="Zoomable world map"
+    aria-describedby="map-help"
+  >
+    <div class="stage" data-stage>
+      <svg viewBox="0 0 1000 500" role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
+        <path class="sphere" d={WORLD.sphere} />
+        <path class="graticule" d={WORLD.graticule} />
+        <g class="countries">
+          {WORLD.countries.map((c) => (
+            <path d={c.d} class={been.has(c.n) ? 'is-been' : undefined} />
+          ))}
+        </g>
+        {WORLD.lakes && <path class="lakes" d={WORLD.lakes} />}
+      </svg>
+
+      <div class="markers" aria-hidden="true">
+        {markers.map((m) => (
+          <span class:list={['marker', `is-${m.kind}`]} style={`left:${m.left.toFixed(3)}%;top:${m.top.toFixed(3)}%`}>
+            {/* Invisible, constant-size hover/tap target for the tooltip. */}
+            <span class="hit" data-place={m.name} data-kind={m.kind} />
+            {m.kind === 'visited' && (
+              <svg class="glyph cross" viewBox="0 0 18 18">
+                <path d="M3 3 L15 15 M15 3 L3 15" />
+              </svg>
+            )}
+            {m.kind === 'loved' && (
+              <>
+                <span class="ping" />
+                <svg class="glyph heart" viewBox="0 0 24 24">
+                  <path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.2 0 3.7 1.2 5.4 3.2 1.7-2 3.2-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21z" />
+                </svg>
+              </>
+            )}
+            {m.kind === 'next' && (
+              <svg class="glyph flag" viewBox="0 0 24 24">
+                <path class="flag-cloth" d="M6 3.5c3.2-1.6 5.6 1.4 8.8 0 1.9-.8 3.6-.9 5.2-.3v9.3c-1.6-.6-3.3-.5-5.2.3-3.2 1.4-5.6-1.6-8.8 0z" />
+                <path class="flag-pole" d="M6 2.5V22.5" />
+              </svg>
+            )}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    <div class="tip" data-tip aria-hidden="true" hidden>
+      <span class="tip-name" data-tip-name></span>
+    </div>
+
+    <p class="hint" data-hint aria-hidden="true"></p>
+  </div>
+
+  <div class="controls" role="group" aria-label="Map zoom">
+    <button type="button" class="ctrl" data-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" class="ctrl" data-zoom="out" aria-label="Zoom out" disabled>−</button>
+    <button type="button" class="ctrl is-text" data-zoom="reset" aria-label="Reset zoom" disabled>reset</button>
+  </div>
+
+  <p class="sr-only" id="map-help">
+    Use the zoom buttons, or focus the map and press plus or minus to zoom, the arrow keys to pan, and 0 to reset.
+  </p>
+</div>
+
+<style>
+  .map {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    border-radius: 12px;
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule-faint);
+    overflow: hidden;
+  }
+
+  .viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    /* Unzoomed, one finger still scrolls the page; zoomed, it pans the map. */
+    touch-action: pan-y;
+    cursor: default;
+    outline: none;
+  }
+
+  .viewport.is-zoomed {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .viewport.is-dragging {
+    cursor: grabbing;
+  }
+
+  .viewport:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--accent);
+    border-radius: 12px;
+  }
+
+  .stage {
+    --k: 1;
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+  }
+
+  .stage.is-animating {
+    transition: transform .45s var(--ease-out-soft);
+  }
+
+  svg[role='img'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* The ocean: fills the whole flat map; the box's own border frames it. */
+  .sphere {
+    fill: var(--map-sphere);
+  }
+
+  .graticule {
+    fill: none;
+    stroke: rgba(var(--ink-rgb), .05);
+    stroke-width: calc(.6px / var(--k));
+  }
+
+  /* Everywhere else: greyed back. */
+  .countries path {
+    fill: rgba(var(--ink-rgb), .05);
+    stroke: rgba(var(--ink-rgb), .2);
+    stroke-width: calc(.55px / var(--k));
+    stroke-linejoin: round;
+  }
+
+  /* Countries you've been to: a brighter white. */
+  .countries .is-been {
+    fill: rgba(var(--ink-rgb), .2);
+    stroke: rgba(var(--ink-rgb), .4);
+  }
+
+  /* Cut back out of the land: same colour as the ocean. */
+  .lakes {
+    fill: var(--map-sphere);
+    stroke: rgba(var(--ink-rgb), .2);
+    stroke-width: calc(.55px / var(--k));
+    stroke-linejoin: round;
+  }
+
+  /* --- Markers ----------------------------------------------------------- */
+
+  /* Markers are zero-sized at the exact point, and counter-scaled about it so
+     the glyphs keep their size while the map zooms. `--marker-size` shrinks
+     every glyph (and the pulse) together, keeping their proportions. */
+  .markers {
+    --marker-size: .6;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform: scale(calc(var(--marker-size) / var(--k)));
+  }
+
+  .glyph,
+  .ping,
+  .hit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    overflow: visible;
+  }
+
+  /* `--anchor` puts the glyph's anchor point on the place: the centre for
+     most, the foot of the pole for the flag. */
+  .glyph {
+    --anchor: translate(-50%, -50%);
+    transform: var(--anchor);
+    transition: transform .2s var(--ease-out-soft);
+  }
+
+  /* The marker under the pointer (or the tapped one) grows a touch. */
+  .marker.is-hot .glyph {
+    transform: var(--anchor) scale(1.25);
+  }
+
+  /* Markers sit in a pointer-events: none layer; only this target listens. */
+  /* Sized against the marker scale so the target stays ~32px on screen. */
+  .hit {
+    width: calc(32px / var(--marker-size));
+    height: calc(32px / var(--marker-size));
+    border-radius: 50%;
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .cross {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .heart {
+    width: 22px;
+    height: 22px;
+    fill: var(--accent);
+  }
+
+  .ping {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), .45);
+    animation: x-ping 2.4s ease-out infinite;
+  }
+
+  .flag {
+    --anchor: translate(-25%, -94%);
+    width: 24px;
+    height: 24px;
+    transform-origin: 25% 94%;
+  }
+
+  .flag-cloth {
+    fill: var(--map-next);
+  }
+
+  .flag-pole {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @keyframes x-ping {
+    0% { transform: translate(-50%, -50%) scale(.6); opacity: .9; }
+    100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+  }
+
+  /* --- Tooltip ----------------------------------------------------------- */
+
+  .tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 220px;
+    padding: 7px 12px 8px;
+    border-radius: var(--radius-photo);
+    background: rgba(11, 11, 12, .86);
+    border: 1px solid var(--rule);
+    backdrop-filter: blur(8px);
+    pointer-events: none;
+    white-space: nowrap;
+    /* Above the zoom controls when it flips into their corner. */
+    z-index: 2;
+  }
+
+  .tip[hidden] {
+    display: none;
+  }
+
+  .tip-name {
+    font-family: var(--font-hand);
+    font-weight: 700;
+    font-size: 21px;
+    display: block;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .tip.is-loved .tip-name { color: var(--x-accent-soft); }
+  .tip.is-next .tip-name { color: var(--map-next); }
+
+  /* --- Hint + controls --------------------------------------------------- */
+
+  .hint {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    margin: 0;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(11, 11, 12, .86);
+    border: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--ink-2);
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+    white-space: nowrap;
+  }
+
+  .hint.is-shown {
+    opacity: 1;
+  }
+
+  .controls {
+    position: absolute;
+    z-index: 1;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: rgba(11, 11, 12, .7);
+    border: 1px solid var(--rule);
+    backdrop-filter: blur(8px);
+  }
+
+  .ctrl {
+    min-width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color .2s ease, background .2s ease;
+  }
+
+  .ctrl.is-text {
+    font-size: 11px;
+    letter-spacing: .08em;
+    padding: 0 10px;
+  }
+
+  .ctrl:hover:not(:disabled) {
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), .1);
+  }
+
+  .ctrl:disabled {
+    color: var(--ink-6);
+    cursor: default;
+  }
+
+  .ctrl:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  /* The map is small on phones; keep the controls out of its way. */
+  @media (max-width: 640px) {
+    .markers {
+      --marker-size: .48;
+    }
+
+    .controls {
+      right: 6px;
+      bottom: 6px;
+      gap: 0;
+      padding: 2px;
+    }
+
+    .ctrl {
+      min-width: 24px;
+      height: 24px;
+      font-size: 14px;
+    }
+
+    .ctrl.is-text {
+      font-size: 10px;
+      padding: 0 7px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ping {
+      animation: none;
+      opacity: 0;
+    }
+
+    .stage.is-animating,
+    .glyph,
+    .hint {
+      transition: none;
+    }
+
+    .marker.is-hot .glyph {
+      transform: var(--anchor);
+    }
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from '../../lib/scroll';
+
+  const MAX_ZOOM = 5; // past this the 1:110m coastlines look coarse
+  const STEP = 1.6; // per button press / key / double-click
+  const PAN_STEP = 60; // px per arrow key
+  const TAP_SLOP = 5; // px a tap may wander before it counts as a drag
+
+  for (const map of document.querySelectorAll<HTMLElement>('[data-world-map]')) {
+    const viewport = map.querySelector<HTMLElement>('[data-viewport]')!;
+    const stage = map.querySelector<HTMLElement>('[data-stage]')!;
+
+    const tip = map.querySelector<HTMLElement>('[data-tip]')!;
+    const tipName = map.querySelector<HTMLElement>('[data-tip-name]')!;
+    const hint = map.querySelector<HTMLElement>('[data-hint]')!;
+    const btnIn = map.querySelector<HTMLButtonElement>('[data-zoom="in"]')!;
+    const btnOut = map.querySelector<HTMLButtonElement>('[data-zoom="out"]')!;
+    const btnReset = map.querySelector<HTMLButtonElement>('[data-zoom="reset"]')!;
+
+    /* --- View state ------------------------------------------------------ */
+
+    let k = 1;
+    let tx = 0;
+    let ty = 0;
+    let width = viewport.clientWidth;
+
+    function clampView() {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      k = Math.min(MAX_ZOOM, Math.max(1, k));
+      tx = Math.min(0, Math.max(w * (1 - k), tx));
+      ty = Math.min(0, Math.max(h * (1 - k), ty));
+    }
+
+    function apply(animate = false) {
+      clampView();
+      stage.classList.toggle('is-animating', animate && !prefersReducedMotion());
+      stage.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`;
+      stage.style.setProperty('--k', String(k));
+      hideTip(); // it's anchored to a marker that just moved
+      const zoomed = k > 1.001;
+      viewport.classList.toggle('is-zoomed', zoomed);
+      btnIn.disabled = k >= MAX_ZOOM - 0.001;
+      btnOut.disabled = !zoomed;
+      btnReset.disabled = !zoomed;
+    }
+
+    /** Zoom to `next`, keeping the point (px, py) in the viewport fixed. */
+    function zoomAt(next: number, px: number, py: number, animate = false) {
+      next = Math.min(MAX_ZOOM, Math.max(1, next));
+      tx = px - (px - tx) * (next / k);
+      ty = py - (py - ty) * (next / k);
+      k = next;
+      apply(animate);
+    }
+
+    const centre = () => [viewport.clientWidth / 2, viewport.clientHeight / 2] as const;
+    const local = (e: { clientX: number; clientY: number }) => {
+      const box = viewport.getBoundingClientRect();
+      return [e.clientX - box.left, e.clientY - box.top] as const;
+    };
+
+    // Keep the same part of the map in view when the box resizes.
+    new ResizeObserver(() => {
+      const w = viewport.clientWidth;
+      if (!w || w === width) return;
+      tx *= w / width;
+      ty *= w / width;
+      width = w;
+      apply();
+    }).observe(viewport);
+
+    /* --- Tooltip: city markers only ------------------------------------- */
+
+    let hot: HTMLElement | null = null;
+
+    /** Shows the tooltip beside a marker's hit target. */
+    function showTip(hit: HTMLElement) {
+      if (hot === hit) return;
+      hideTip();
+      hot = hit;
+      hit.parentElement?.classList.add('is-hot');
+      const kind = hit.dataset.kind ?? 'visited';
+      tip.className = `tip is-${kind}`;
+      tipName.textContent = hit.dataset.place ?? '';
+      tip.hidden = false;
+
+      // Right of the marker, vertically centred; flipped left near the edge.
+      const vbox = viewport.getBoundingClientRect();
+      const mbox = hit.getBoundingClientRect();
+      const x = mbox.left + mbox.width / 2 - vbox.left;
+      const y = mbox.top + mbox.height / 2 - vbox.top;
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      const tw = tip.offsetWidth;
+      const th = tip.offsetHeight;
+      let left = x + 20;
+      if (left + tw > w - 6) left = x - tw - 20;
+      const top = Math.min(h - th - 6, Math.max(6, y - th / 2));
+      tip.style.transform = `translate(${Math.max(6, left)}px, ${top}px)`;
+    }
+
+    function hideTip() {
+      hot?.parentElement?.classList.remove('is-hot');
+      hot = null;
+      tip.hidden = true;
+    }
+
+    const hits = [...stage.querySelectorAll<HTMLElement>('[data-place]')];
+    const HIT_RADIUS = 16; // px, on screen, at any zoom
+
+    /** The marker nearest the pointer, if one is within reach. Nearest rather
+        than topmost, so clustered cities (NYC / Boston / D.C.) each get hit. */
+    function placeAt(clientX: number, clientY: number) {
+      let best: HTMLElement | null = null;
+      let bestDist = HIT_RADIUS;
+      for (const hit of hits) {
+        const b = hit.getBoundingClientRect();
+        const d = Math.hypot(clientX - (b.left + b.width / 2), clientY - (b.top + b.height / 2));
+        if (d <= bestDist) {
+          best = hit;
+          bestDist = d;
+        }
+      }
+      return best;
+    }
+
+    /** Mouse/pen hover: show the nearest marker's tooltip, or hide it. */
+    function hoverAt(e: PointerEvent) {
+      if (e.pointerType === 'touch') return;
+      const hit = placeAt(e.clientX, e.clientY);
+      if (hit) showTip(hit);
+      else hideTip();
+    }
+
+    /* --- Pointer: pan, pinch, hover, tap --------------------------------- */
+
+    const pointers = new Map<number, { x: number; y: number }>();
+    let downAt: { x: number; y: number } | null = null;
+    let moved = false;
+    let pinch: { dist: number; mx: number; my: number } | null = null;
+
+    const pinchState = () => {
+      const [a, b] = [...pointers.values()];
+      return { dist: Math.hypot(b.x - a.x, b.y - a.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    };
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const [x, y] = local(e);
+      pointers.set(e.pointerId, { x, y });
+      downAt = { x, y };
+      moved = false;
+      if (pointers.size === 2) {
+        pinch = pinchState();
+        hideTip();
+      }
+    });
+
+    viewport.addEventListener('pointermove', (e) => {
+      const [x, y] = local(e);
+      const prev = pointers.get(e.pointerId);
+
+      if (!prev) {
+        hoverAt(e); // plain hover (mouse or pen)
+        return;
+      }
+
+      pointers.set(e.pointerId, { x, y });
+
+      if (pinch && pointers.size === 2) {
+        const next = pinchState();
+        zoomAt(k * (next.dist / pinch.dist), next.mx, next.my);
+        tx += next.mx - pinch.mx;
+        ty += next.my - pinch.my;
+        apply();
+        pinch = next;
+        moved = true;
+        return;
+      }
+
+      if (!moved && downAt && Math.hypot(x - downAt.x, y - downAt.y) > TAP_SLOP) {
+        moved = true;
+        if (k > 1.001) {
+          viewport.setPointerCapture(e.pointerId);
+          viewport.classList.add('is-dragging');
+          hideTip();
+        }
+      }
+
+      if (moved && k > 1.001) {
+        tx += x - prev.x;
+        ty += y - prev.y;
+        apply();
+      } else {
+        hoverAt(e);
+      }
+    });
+
+    const end = (e: PointerEvent) => {
+      if (!pointers.has(e.pointerId)) return;
+      // A touch that didn't move is a tap: toggle that city's tooltip.
+      if (e.type === 'pointerup' && e.pointerType === 'touch' && !moved && pointers.size === 1) {
+        const hit = placeAt(e.clientX, e.clientY);
+        if (hit && hit !== hot) showTip(hit);
+        else hideTip();
+      }
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (pointers.size === 0) {
+        downAt = null;
+        viewport.classList.remove('is-dragging');
+      }
+    };
+    viewport.addEventListener('pointerup', end);
+    viewport.addEventListener('pointercancel', end);
+    viewport.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'touch' && !pointers.size) hideTip();
+    });
+
+    viewport.addEventListener('dblclick', (e) => {
+      const [x, y] = local(e);
+      zoomAt(e.shiftKey ? k / STEP : k * STEP, x, y, true);
+    });
+
+    /* --- Wheel: ctrl/⌘ + scroll (and trackpad pinch) zooms ---------------- */
+
+    const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+    let hintTimer = 0;
+
+    viewport.addEventListener(
+      'wheel',
+      (e) => {
+        if (!(e.ctrlKey || e.metaKey)) {
+          // Leave the page scroll alone; just say how to zoom.
+          hint.textContent = `${isMac ? '⌘' : 'ctrl'} + scroll to zoom`;
+          hint.classList.add('is-shown');
+          clearTimeout(hintTimer);
+          hintTimer = window.setTimeout(() => hint.classList.remove('is-shown'), 1200);
+          return;
+        }
+        e.preventDefault();
+        const [x, y] = local(e);
+        const delta = Math.max(-50, Math.min(50, e.deltaY));
+        zoomAt(k * Math.exp(-delta * 0.01), x, y);
+      },
+      { passive: false },
+    );
+
+    /* --- Keyboard + buttons ---------------------------------------------- */
+
+    viewport.addEventListener('keydown', (e) => {
+      const [cx, cy] = centre();
+      switch (e.key) {
+        case '+':
+        case '=':
+          zoomAt(k * STEP, cx, cy, true);
+          break;
+        case '-':
+        case '_':
+          zoomAt(k / STEP, cx, cy, true);
+          break;
+        case '0':
+          zoomAt(1, cx, cy, true);
+          break;
+        case 'ArrowLeft':
+        case 'ArrowRight':
+        case 'ArrowUp':
+        case 'ArrowDown':
+          // Unzoomed there's nothing to pan; let the page scroll.
+          if (k <= 1.001) return;
+          if (e.key === 'ArrowLeft') tx += PAN_STEP;
+          if (e.key === 'ArrowRight') tx -= PAN_STEP;
+          if (e.key === 'ArrowUp') ty += PAN_STEP;
+          if (e.key === 'ArrowDown') ty -= PAN_STEP;
+          apply(true);
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    });
+
+    btnIn.addEventListener('click', () => zoomAt(k * STEP, ...centre(), true));
+    btnOut.addEventListener('click', () => zoomAt(k / STEP, ...centre(), true));
+    btnReset.addEventListener('click', () => zoomAt(1, ...centre(), true));
+
+    apply();
+  }
+</script>

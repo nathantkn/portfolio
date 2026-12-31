@@ -70,6 +70,13 @@
   /* Channel for ochre's alpha tints (the metric underline). */
   --cat-2-rgb: 224, 163, 60;
 
+  /* Extras page: the turntable deck / empty photo frames, the map well and
+     ocean, and the "next up" map green. */
+  --surface-3: #18181B;
+  --surface-sunk: #0E0E10;
+  --map-sphere: #101013;
+  --map-next: #3DDC97;
+
   /* Physical-object paper (the polaroids). Shares the `--ink` value, but
      kept separate because it stands in for photo stock rather than ink —
      a future ink change shouldn't drag the polaroids with it. */
@@ -84,6 +91,8 @@
   /* Radii */
   --radius: 4px;
   --radius-card: 14px;
+  --radius-block: 16px;
+  --radius-photo: 10px;
   --radius-chip: 3px;
   --radius-pill: 999px;
 
@@ -95,6 +104,8 @@
   --font-display: 'Dancing Script', cursive;
   --font-num: 'Instrument Serif', serif;
   --font-body: 'Space Grotesk', sans-serif;
+  /* Handwritten map labels — loaded only by the Extras page. */
+  --font-hand: 'Caveat', cursive;
 
   /* Link ink. Only reached outside `.design-page` — `DesignLayout` colours
      every link inside it with the orange accent instead. */

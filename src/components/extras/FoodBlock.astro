@@ -1,0 +1,82 @@
+---
+import { EXTRAS } from '../../data/extras';
+import BlockHead from './BlockHead.astro';
+import PhotoFrame from './PhotoFrame.astro';
+
+const { food } = EXTRAS;
+---
+
+<section class="x-card food" data-reveal aria-labelledby="food-title">
+  <div class="collage">
+    {food.photos.map((photo) => <PhotoFrame photo={photo} class={`area-${photo.area}`} />)}
+  </div>
+
+  <div class="body">
+    <BlockHead title={food.title} id="food-title" />
+
+    {food.paragraphs.map((p) => <p class="x-copy">{p}</p>)}
+  </div>
+</section>
+
+<style>
+  /* Bottom-left of the hobbies / music / food group, under hobbies. The
+     collage has no height of its own: it fills whatever the text column and
+     the music card beside it leave, with a floor so tiles never get tiny. */
+  .food {
+    grid-column: span 8;
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 28px;
+  }
+
+  .collage {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(90px, 1fr));
+    grid-template-areas:
+      'a a b c'
+      'a a d d'
+      'e f f g';
+    gap: 10px;
+  }
+
+  .collage :global(.area-a) { grid-area: a; }
+  .collage :global(.area-b) { grid-area: b; }
+  .collage :global(.area-c) { grid-area: c; }
+  .collage :global(.area-d) { grid-area: d; }
+  .collage :global(.area-e) { grid-area: e; }
+  .collage :global(.area-f) { grid-area: f; }
+  .collage :global(.area-g) { grid-area: g; }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+
+  @media (max-width: 960px) {
+    .food {
+      grid-column: span 12;
+      grid-template-columns: 1fr;
+    }
+
+    /* Stacked, there's no text column beside it to borrow a height from. */
+    .collage {
+      grid-template-rows: repeat(3, 150px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .collage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      grid-auto-rows: 170px;
+      grid-template-areas: none;
+    }
+
+    .collage :global(.frame) {
+      grid-area: auto;
+    }
+  }
+</style>

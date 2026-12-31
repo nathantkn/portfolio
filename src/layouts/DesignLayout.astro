@@ -12,7 +12,7 @@ import displayFontBold from '../assets/fonts/DancingScript-Bold.ttf?url';
 interface Props {
   title: string;
   description: string;
-  active: 'about' | 'projects' | 'experience' | 'leadership';
+  active: 'about' | 'projects' | 'experience' | 'leadership' | 'extras';
   /** Drop the nav offset so the first section can run full-bleed under it. */
   flush?: boolean;
   /** Pages with their own footer markup opt out of the shared one. */
@@ -38,6 +38,8 @@ const { title, description, active, flush = false, footer = true, bodyClass } = 
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <!-- Page-specific head tags (e.g. an extra font). -->
+    <slot name="head" />
   </head>
   <body class:list={['design-page', { 'is-flush': flush }, bodyClass]}>
     <SiteNav active={active} />
